@@ -7,3 +7,4 @@ Tautan peserta: https://is.gd/kepribadianklhr2027
 - Ruang Asesor: buka #asesor atau ketuk logo Prof. Suryanto.
 
 - Dasbor ANT KLHR 2027 (Tim Asesor): dashboard.html — Biodata, EPPS, 16PF, DISC, dan Penilaian Interview (live dari Google Sheet lewat skrip Feed Interview) dalam satu tautan. Data peserta tertanam terkunci; dibuka dengan kata sandi tim.
+- Halaman Jadwal: jadwal pemilihan sesi interview (Google Sheet peserta) dibaca live tiap menit, dicocokkan ke 51 peserta; tampil per hari dan matriks semua hari.
