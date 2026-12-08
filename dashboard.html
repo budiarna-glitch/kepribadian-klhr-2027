@@ -4264,9 +4264,26 @@ function vDC(V){
 
 
 /* ══════════ JADWAL INTERVIEW ══════════ */
-const SJ={bad:[],days:[],cells:[],sess:[],un:[],dup:[],src:'snap',at:'',err:'',busy:false,sel:null,mode:'hari',note:''};
+const SJ={list:false,pendRaw:[],pend:[],bad:[],days:[],cells:[],sess:[],un:[],dup:[],src:'snap',at:'',err:'',busy:false,sel:null,mode:'hari',note:''};
 const SJ_STOP=new Set('flp sales non pinjar cro crm tl team leader deliveryman deliveriman deliveri delivery salesman sesi pukul jam wib pic waktu menyusul pagi sore malam siang dm dh c wita'.split(' '));
 const SJ_SESS=[['Sesi 1','08.00–12.00'],['Sesi 2','12.00–15.00'],['Sesi 3','15.00–19.00']];
+/* Sumber utama jadwal: tab "Jadwal Interview" (format daftar: tanggal, jam, nama, kategori, interviewer). Jika tidak bisa dibaca, jatuh ke lembar pendaftaran lama. */
+const SJ_LIST={id:'1oii1fH9xev9neXEa0KPOtab950-tqlvddGR1sdQWLEo',gid:581489609};
+const SJ_HARI={sen:'Senin',sel:'Selasa',rab:'Rabu',kam:'Kamis',jum:'Jumat',sab:'Sabtu',min:'Minggu'};
+function sjParseList(g){
+  const hs=[];g.forEach((r,i)=>{if(/^tanggal$/i.test(String(r[1]||'').trim()))hs.push(i)});if(!hs.length)return null;
+  const days=[],byK={};SJ.pendRaw=[];
+  const mk=r=>{const nama=String(r[3]||'').trim();if(!nama)return null;const jam=String(r[2]||'').trim();
+    const c=sjParseCell(nama);if(!c)return null;c.raw=nama;c.ki=katIx(r[4]);c.time=/sesi/i.test(jam)?'':sjTime(jam);c.jam=jam;c.iv=String(r[5]||'').trim();c.ket=String(r[6]||'').trim();
+    let si=1;const sm=/sesi\s*(\d)/i.exec(jam);if(sm)si=Math.min(2,Math.max(0,+sm[1]-1));else{const t=/(\d{1,2})[.,:]\d{2}/.exec(jam);if(t){const h=+t[1];si=h<12?0:h<15?1:2}}
+    c.sidx=si;return c};
+  const end1=hs.length>1?hs[1]:g.length;
+  for(let i=hs[0]+1;i<end1;i++){const r=g[i],tg=String(r[1]||'').trim();if(!/\d+\s+[A-Za-z]{3}/.test(tg))continue;const c=mk(r);if(!c)continue;
+    let d=byK[tg];if(!d){const ab=(tg.split(',')[0]||'').trim().toLowerCase().slice(0,3);d={c:1,label:tg,hari:SJ_HARI[ab]||tg.split(',')[0]||'',tg:(/\d+\s+[A-Za-z]+/.exec(tg)||[tg])[0],date:ivDate(tg.replace(/^[^,]*,\s*/,'')),key:tg,slots:[[],[],[]]};byK[tg]=d;days.push(d)}
+    d.slots[c.sidx].push(c)}
+  if(hs.length>1)for(let i=hs[1]+1;i<g.length;i++){const r=g[i];if(!String(r[3]||'').trim())continue;const c=mk(r);if(c){c.pend=1;c.pendTgl=String(r[1]||'').trim();SJ.pendRaw.push(c)}}
+  SJ.list=true;return days}
+const sjIvTag=c=>c&&c.iv?`<span class="xtag ${/budi/i.test(c.iv)?'y':'b'}" title="Interviewer">${esc(c.iv)}</span>`:'';
 const HARI_N=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 function sjTime(t){t=String(t||'');let m=/(\d{1,2})[.,:](\d{2})\s*(?:-|–|s\/d|sd)\s*(\d{1,2})[.,:](\d{2})/.exec(t);
   if(m)return m[1].padStart(2,'0')+'.'+m[2]+'–'+m[3].padStart(2,'0')+'.'+m[4];
@@ -4274,7 +4291,8 @@ function sjTime(t){t=String(t||'');let m=/(\d{1,2})[.,:](\d{2})\s*(?:-|–|s\/d|
 function sjParseCell(raw){raw=String(raw||'').replace(/\s+/g,' ').trim();if(!raw)return null;
   const name=toks(raw.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\d{1,2}[.,:]\d{2}/g,' ')).filter(t=>!SJ_STOP.has(t)).join(' ');
   return {raw,name,time:sjTime(raw),ki:katIx(raw)}}
-function sjParse(snap){const g=(snap.grid||[]).map(r=>r.map(c=>c==null?'':String(c)));
+function sjParse(snap){const g=(snap.grid||[]).map(r=>r.map(c=>c==null?'':String(c)));SJ.list=false;SJ.pendRaw=[];
+  {const L=sjParseList(g);if(L&&L.length)return L;SJ.list=false;SJ.pendRaw=[]}
   let hi=g.findIndex(r=>/tanggal/i.test(r[0]||''));if(hi<0)hi=g.findIndex(r=>r.filter(c=>/\d+\s+[A-Za-z]{3}/.test(c)).length>=4);if(hi<0)return null;
   const H=g[hi],days=[];
   for(let c=1;c<H.length;c++){const l=String(H[c]||'').trim();if(!l)continue;const d=ivDate(l.replace(/^[^,]*,\s*/,'')+' 2026');
@@ -4288,7 +4306,8 @@ function sjScore(cell,m,taken){const A=toks(cell.name),B=toks(m.nama);
   const kb=cell.ki>=0?(m.ki===cell.ki?0.06:-0.12):0;
   return Math.max(nsim(cell.name,m.nama),cov*0.92)+(ex===1?0.06:0)+kb-(taken&&taken.has(m.id)?0.08:0)}
 function sjLink(){const days=SJ.days;SJ.cells=[];SJ.un=[];SJ.dup=[];if(!days.length)return;
-  const links=store.get(LINK_KEY,{});M.forEach(m=>m.jd=[]);const all=[];
+  const links=store.get(LINK_KEY,{});M.forEach(m=>m.jd=[]);const all=[];SJ.pend=[];
+  SJ.pendRaw.forEach(cell=>{cell.day={hari:'',tg:cell.pendTgl||'Belum terjadwal'};cell.si=1;cell.m=null;cell.guess=null;cell.s=0;cell.key=lkey('jd',cell.raw);all.push(cell);const ov=links[cell.key];if(ov&&MX[ov]){cell.m=MX[ov];cell.s=1.01;cell.ov=1}});
   days.forEach(d=>d.slots.forEach((sl,si)=>sl.forEach(cell=>{if(!cell)return;cell.day=d;cell.si=si;cell.m=null;cell.guess=null;cell.s=0;cell.key=lkey('jd',cell.raw);all.push(cell);
     const ov=links[cell.key];if(ov==='x'){cell.ov=1}else if(ov&&MX[ov]){cell.m=MX[ov];cell.s=1.01;cell.ov=1}})));
   const pick=(cell,taken)=>{const gap=taken?0.06:0.1;const sc=M.map(m=>({m,s:sjScore(cell,m,taken)})).sort((a,b)=>b.s-a.s);const b=sc[0],s2=sc[1]?sc[1].s:0;
@@ -4296,66 +4315,69 @@ function sjLink(){const days=SJ.days;SJ.cells=[];SJ.un=[];SJ.dup=[];if(!days.len
   const todo=all.filter(c=>!c.m&&!c.ov&&c.name);const taken=new Set(all.filter(c=>c.m).map(c=>c.m.id));
   const rest=todo.filter(c=>{if(pick(c,null)){taken.add(c.m.id);return false}return true});
   rest.forEach(c=>{if(pick(c,taken))taken.add(c.m.id)});
-  all.forEach(c=>{SJ.cells.push(c);if(c.m)c.m.jd.push(c);else if(!c.ov)SJ.un.push(c)});
+  all.forEach(c=>{if(c.pend){SJ.pend.push(c);return}SJ.cells.push(c);if(c.m)c.m.jd.push(c);else if(!c.ov)SJ.un.push(c)});
   SJ.dup=M.filter(m=>m.jd&&m.jd.length>1)}
 function sjSet(snap,src,at){const d=sjParse(snap);if(!d)throw new Error('format lembar jadwal tidak dikenali');SJ.days=d;SJ.src=src;SJ.at=at;SJ.note=snap.note||'';
   if(!SJ.sel||!d.some(x=>x.key===SJ.sel))SJ.sel=null;sjLink()}
-function sjGviz(){return new Promise((res,rej)=>{const J=DB.jadwal,cb='__antSj'+Date.now();let done=false;const sc=document.createElement('script');
+function sjGviz(src){return new Promise((res,rej)=>{const J=src||DB.jadwal,cb='__antSj'+Date.now();let done=false;const sc=document.createElement('script');
   const clean=()=>{done=true;try{delete window[cb]}catch(e){}sc.remove()};
   const to=setTimeout(()=>{if(!done){clean();rej(new Error('tidak ada jawaban dari Google'))}},15000);
   window[cb]=d=>{clearTimeout(to);clean();if(d&&d.status==='ok')res(d);else rej(new Error((d&&d.errors&&d.errors[0]&&(d.errors[0].detailed_message||d.errors[0].message))||'akses ditolak'))};
   sc.onerror=()=>{clearTimeout(to);clean();rej(new Error('akses ditolak'))};
-  sc.src=`https://docs.google.com/spreadsheets/d/${J.id}/gviz/tq?tqx=responseHandler:${cb}&gid=${J.gid||0}&range=A1:Z40&headers=0&_=${Date.now()}`;
+  sc.src=`https://docs.google.com/spreadsheets/d/${J.id}/gviz/tq?tqx=responseHandler:${cb}&gid=${J.gid||0}&range=A1:Z90&headers=0&_=${Date.now()}`;
   document.head.appendChild(sc)})}
 async function sjRefresh(loud){if(!DB||!DB.jadwal||SJ.busy)return;SJ.busy=true;
-  try{const d=await sjGviz();const cell=c=>c==null?'':(c.f!=null&&c.f!==''?String(c.f):(c.v==null?'':String(c.v)));
+  try{let d,fromList=false;try{d=await sjGviz(SJ_LIST);fromList=true;if(!(d.table.rows||[]).some(r=>/^tanggal$/i.test(String((r.c&&r.c[1]&&(r.c[1].f||r.c[1].v))||'').trim())))throw new Error('format daftar tidak dikenali')}catch(e0){d=await sjGviz();fromList=false}
+    const cell=c=>c==null?'':(c.f!=null&&c.f!==''?String(c.f):(c.v==null?'':String(c.v)));
     const grid=d.table.rows.map(r=>(r.c||[]).map(cell));let note='';grid.forEach(r=>r.forEach(c=>{if(/^catatan/i.test(c))note=c}));
     sjSet({grid,note},'live',hhmm(new Date()));SJ.err='';
-    SJ.bad=SJ.days.filter(x=>{const t=(d.table.cols[x.c]||{}).type;return t&&t!=='string'}).map(x=>x.label);if(loud)toast('Jadwal interview diperbarui dari Google Sheet')}
+    SJ.bad=fromList?[]:SJ.days.filter(x=>{const t=(d.table.cols[x.c]||{}).type;return t&&t!=='string'}).map(x=>x.label);if(loud)toast('Jadwal interview diperbarui dari Google Sheet')}
   catch(e){SJ.err=String(e&&e.message||e);if(SJ.src!=='live'&&DB.jadwal){try{sjSet(DB.jadwal,'snap',DB.jadwal.at)}catch(x){}}if(loud)toast('Belum bisa membaca jadwal langsung: '+SJ.err)}
   finally{SJ.busy=false}
   if(VIEW.k==='jadwal')renderJadwal();else if(VIEW.k==='p360'&&VIEW.tab==='sekilas')route()}
-function sjWhere(c){return `${esc(c.day.hari)}, ${esc(c.day.tg)} · ${SJ_SESS[c.si][0]}${c.time?' · '+esc(c.time):''}`}
+function sjWhere(c){return c.pend?`${esc(c.pendTgl||'Belum terjadwal')}${c.time?' · '+esc(c.time):''}`:`${esc(c.day.hari)}, ${esc(c.day.tg)} · ${SJ_SESS[c.si][0]}${c.time?' · '+esc(c.time):''}`}
 const sjIv=iv=>!iv?'':iv.status==='Selesai'?'<span class="xtag g">Interview selesai</span>':iv.status==='Sebagian'?'<span class="xtag y">Dinilai sebagian</span>':'';
 function sjCellHtml(c,i){if(!c)return `<div class="sj-slot empty"><span class="sj-n">${i+1}</span><span class="sj-e">Masih kosong</span></div>`;
   const m=c.m,tm=c.time?`<span class="xtag b">${esc(c.time)}</span>`:'';
   const who=m?`<a class="sj-who" href="#/peserta/${esc(m.id)}">${photo(m,'sj-ph')}<span><b>${esc(m.nama)}</b><small>${kchip(m.kat)}${tm}</small></span></a>`
     :`<span class="sj-who"><span class="i0 sj-ph" style="--kc:#999">?</span><span><b>${esc(c.raw)}</b><small><span class="xtag y">Belum cocok</span>${tm}</small></span></span>`;
   const dup=m&&m.jd.length>1?`<span class="xtag r" title="Nama yang sama muncul di ${m.jd.length} slot">Ganda</span>`:'';
-  return `<div class="sj-slot"><span class="sj-n">${i+1}</span>${who}<span class="sj-r">${dup}${m?sjIv(m.iv):''}</span></div>`}
+  return `<div class="sj-slot"><span class="sj-n">${i+1}</span>${who}<span class="sj-r">${sjIvTag(c)}${c.ket?`<span class="xtag k">${esc(c.ket)}</span>`:''}${dup}${m?sjIv(m.iv):''}</span></div>`}
 function sjDayView(d){return `<div class="xgrid sj-sessions">${SJ_SESS.map((s,si)=>{const sl=d.slots[si],n=sl.filter(Boolean).length;
-  return `<div class="xc sj-ses"><div class="sj-sh"><div><b>${s[0]}</b><small>${s[1]} WIB</small></div><span class="xtag ${n===2?'g':n?'y':'k'}">${n}/2 terisi</span></div>${[0,1].map(i=>sjCellHtml(sl[i],i)).join('')}</div>`}).join('')}</div>`}
+  const idx=SJ.list?(sl.length?sl.map((_,i)=>i):[0]):[0,1];
+  return `<div class="xc sj-ses"><div class="sj-sh"><div><b>${s[0]}</b><small>${s[1]} WIB</small></div><span class="xtag ${SJ.list?(n?'g':'k'):(n===2?'g':n?'y':'k')}">${SJ.list?n+' peserta':n+'/2 terisi'}</span></div>${idx.map(i=>sjCellHtml(sl[i],i)).join('')}</div>`}).join('')}</div>`}
 function sjMatrix(){return `<div class="xc sj-mx"><div class="sj-scroll"><table class="sj-t"><thead><tr><th>Sesi</th>${SJ.days.map(d=>`<th class="${sjToday(d)?'today':''}">${esc(d.hari)}<small>${esc(d.tg)}</small></th>`).join('')}</tr></thead><tbody>
-  ${SJ_SESS.map((s,si)=>[0,1].map(i=>`<tr>${i===0?`<th rowspan="2" class="sj-sl"><b>${s[0]}</b><small>${s[1]}</small></th>`:''}${SJ.days.map(d=>{const c=d.slots[si][i];
-    return `<td class="${c?(c.m?'':'warn'):'free'}">${c?(c.m?`<a href="#/peserta/${esc(c.m.id)}">${esc(c.m.nama.split(' ').slice(0,2).join(' '))}</a>`:`<span>${esc(c.raw)}</span>`)+(c.time?`<small>${esc(c.time)}</small>`:''):'<span class="muted">kosong</span>'}</td>`}).join('')}</tr>`).join('')).join('')}</tbody></table></div></div>`}
+  ${SJ_SESS.map((s,si)=>{const R=SJ.list?Math.max(1,...SJ.days.map(d=>d.slots[si].length)):2;return Array.from({length:R},(_,i)=>i).map(i=>`<tr>${i===0?`<th rowspan="${R}" class="sj-sl"><b>${s[0]}</b><small>${s[1]}</small></th>`:''}${SJ.days.map(d=>{const c=d.slots[si][i];
+    return `<td class="${c?(c.m?'':'warn'):'free'}">${c?(c.m?`<a href="#/peserta/${esc(c.m.id)}">${esc(c.m.nama.split(' ').slice(0,2).join(' '))}</a>`:`<span>${esc(c.raw)}</span>`)+(c.time?`<small>${esc(c.time)}</small>`:'')+(c.iv?`<small>${esc(c.iv)}</small>`:''):'<span class="muted">kosong</span>'}</td>`}).join('')}</tr>`).join('')}).join('')}</tbody></table></div></div>`}
 const sjToday=d=>{if(!d.date)return false;const n=new Date();return d.date.getFullYear()===n.getFullYear()&&d.date.getMonth()===n.getMonth()&&d.date.getDate()===n.getDate()};
 function sjDefaultDay(){const n=new Date();n.setHours(0,0,0,0);return (SJ.days.find(d=>d.date&&d.date>=n)||SJ.days[SJ.days.length-1]||{}).key}
-function vJadwal(V){V.innerHTML=modHead('Jadwal','Jadwal interview','Peserta memilih sesinya sendiri di Google Sheet. Dasbor membaca ulang tiap 30 detik dan mencocokkan nama ke 51 peserta.',
-  `<span id="sjLive"></span><button class="xb sm" id="bSjR" type="button">${SVG.sync} Muat ulang</button><a class="xb p sm" href="https://docs.google.com/spreadsheets/d/${DB.jadwal?DB.jadwal.id:''}/edit" target="_blank" rel="noopener">${SVG.ext} Buka lembar</a>`)+`<div id="sjBody"></div>`;
+function vJadwal(V){V.innerHTML=modHead('Jadwal','Jadwal interview','Jadwal dibaca dari Google Sheet (tab Jadwal Interview) lengkap dengan interviewer. Dasbor membaca ulang tiap 30 detik dan mencocokkan nama ke 51 peserta.',
+  `<span id="sjLive"></span><button class="xb sm" id="bSjR" type="button">${SVG.sync} Muat ulang</button><a class="xb p sm" href="https://docs.google.com/spreadsheets/d/${SJ.list?SJ_LIST.id+'/edit#gid='+SJ_LIST.gid:(DB.jadwal?DB.jadwal.id:'')+'/edit'}" target="_blank" rel="noopener">${SVG.ext} Buka lembar</a>`)+`<div id="sjBody"></div>`;
   $('#bSjR').onclick=()=>sjRefresh(true);renderJadwal()}
 function renderJadwal(){const B=$('#sjBody');if(!B)return;const live=SJ.src==='live';
   const L=$('#sjLive');if(L)L.innerHTML=`<span class="live ${live?'on':'snap'}" title="${esc(SJ.err||'')}"><i></i>${live?'Live · '+esc(SJ.at):'Snapshot '+esc(SJ.at)}</span>`;
   if(!SJ.days.length){B.innerHTML='<div class="xc">Jadwal belum tersedia.</div>';return}
   if(!SJ.sel)SJ.sel=sjDefaultDay();
-  const total=SJ.days.length*6,filled=SJ.cells.length,sched=M.filter(m=>m.jd&&m.jd.length),miss=M.filter(m=>!m.jd||!m.jd.length);
+  const total=SJ.list?SJ.cells.length:SJ.days.length*6,filled=SJ.cells.length,sched=M.filter(m=>m.jd&&m.jd.length),miss=M.filter(m=>(!m.jd||!m.jd.length)&&!(SJ.list&&SJ.pend.some(c=>c.m===m)));
   const d=SJ.days.find(x=>x.key===SJ.sel)||SJ.days[0];
   const byK=KAT.map((k,ki)=>({k,L:miss.filter(m=>m.ki===ki)})).filter(o=>o.L.length);
   const chk=SJ.un.length+SJ.dup.length;
   const bad=SJ.bad&&SJ.bad.length?`<div class="xc" style="border-color:var(--warn);background:#FFFBF2;margin-bottom:16px"><b>Kolom ${esc(SJ.bad.join(', '))} terbaca sebagai tanggal/angka</b>, jadi nama di kolom itu bisa tidak muncul. Di Google Sheet, ketik ulang judul kolomnya dengan tanda petik di depan, mis. <code>'Minggu, 13 Des</code>.</div>`:'';
   B.innerHTML=bad+`${live?'':`<div class="xc" style="border-color:var(--warn);background:#FFFBF2;margin-bottom:16px"><b>Belum tersambung live.</b> <span class="muted">Menampilkan snapshot ${esc(SJ.at)}. ${esc(SJ.err?('Alasan: '+SJ.err+'.'):'')} Dicoba lagi otomatis.</span></div>`}
   <div class="xgrid g4">
-   <div class="xc xkpi" style="cursor:default"><span class="kl">Peserta terjadwal</span><span class="xkv">${sched.length}<small>/ ${M.length}</small></span><span class="xbar ok"><i style="width:${pct(sched.length,M.length)}%"></i></span><span class="kf">${miss.length} belum memilih sesi</span></div>
-   <div class="xc xkpi" style="cursor:default"><span class="kl">Slot terisi</span><span class="xkv">${filled}<small>/ ${total}</small></span><span class="xbar"><i style="width:${pct(filled,total)}%"></i></span><span class="kf">${total-filled} slot masih kosong</span></div>
+   <div class="xc xkpi" style="cursor:default"><span class="kl">Peserta terjadwal</span><span class="xkv">${sched.length}<small>/ ${M.length}</small></span><span class="xbar ok"><i style="width:${pct(sched.length,M.length)}%"></i></span><span class="kf">${SJ.list?miss.length+' belum terjadwal':miss.length+' belum memilih sesi'}</span></div>
+   <div class="xc xkpi" style="cursor:default"><span class="kl">${SJ.list?'Interview terjadwal':'Slot terisi'}</span><span class="xkv">${filled}<small>/ ${total}</small></span><span class="xbar"><i style="width:${pct(filled,total)}%"></i></span><span class="kf">${SJ.list?SJ.pend.length+' belum terjadwal':(total-filled)+' slot masih kosong'}</span></div>
    <div class="xc xkpi" style="cursor:default"><span class="kl">Hari ini</span><span class="xkv">${(SJ.days.find(sjToday)||{slots:[[],[],[]]}).slots.flat().filter(Boolean).length}<small>interview</small></span><span class="kf">${SJ.days.find(sjToday)?esc(SJ.days.find(sjToday).tg):'Tidak ada sesi hari ini'}</span></div>
    <div class="xc xkpi" style="cursor:default"><span class="kl">Perlu dicek</span><span class="xkv">${chk}</span><span class="kf">${SJ.un.length} nama belum cocok · ${SJ.dup.length} peserta ganda</span></div>
   </div>
   <div class="xsec"><div class="xsec-h"><h2>Agenda</h2><div class="xseg" role="tablist"><button class="${SJ.mode==='hari'?'on':''}" data-m="hari" type="button">Per hari</button><button class="${SJ.mode==='matriks'?'on':''}" data-m="matriks" type="button">Semua hari</button></div></div>
-   ${SJ.mode==='hari'?`<div class="sj-days" role="tablist">${SJ.days.map(x=>{const n=x.slots.flat().filter(Boolean).length;return `<button type="button" role="tab" class="sj-d ${x.key===d.key?'on':''} ${sjToday(x)?'today':''}" data-d="${esc(x.key)}"><small>${esc(x.hari)}${sjToday(x)?' · hari ini':''}</small><b>${esc(x.tg)}</b><span>${n}/6</span></button>`}).join('')}</div>${sjDayView(d)}`:sjMatrix()}
+   ${SJ.mode==='hari'?`<div class="sj-days" role="tablist">${SJ.days.map(x=>{const n=x.slots.flat().filter(Boolean).length;return `<button type="button" role="tab" class="sj-d ${x.key===d.key?'on':''} ${sjToday(x)?'today':''}" data-d="${esc(x.key)}"><small>${esc(x.hari)}${sjToday(x)?' · hari ini':''}</small><b>${esc(x.tg)}</b><span>${SJ.list?n:n+'/6'}</span></button>`}).join('')}</div>${sjDayView(d)}`:sjMatrix()}
   </div>
   ${SJ.un.length||SJ.dup.length?`<div class="xsec"><div class="xsec-h"><h2>Perlu dicek</h2><span class="muted">Nama ditulis peserta bebas, jadi kadang belum cocok.</span></div><div class="xc">
    ${SJ.un.map(c=>`<div class="sj-fix"><div><b>${esc(c.raw)}</b><small class="muted">${sjWhere(c)}</small></div><select data-sjl="${esc(c.key)}"><option value="">Pilih peserta…</option>${M.slice().sort((a,b)=>a.nama.localeCompare(b.nama)).map(m=>`<option value="${esc(m.id)}"${c.guess&&c.guess.id===m.id?' selected':''}>${esc(m.nama)} · ${esc(KS[m.kat]||m.kat)}</option>`).join('')}</select><button class="xb sm" type="button" data-sjs="${esc(c.key)}">Simpan</button></div>`).join('')}
    ${SJ.dup.map(m=>`<div class="sj-fix"><div><b>${esc(m.nama)}</b><small class="muted">Muncul di ${m.jd.length} slot: ${m.jd.map(sjWhere).join(' · ')}</small></div><a class="xb sm" href="#/peserta/${esc(m.id)}">Profil</a></div>`).join('')}</div></div>`:''}
-  <div class="xsec"><div class="xsec-h"><h2>Belum memilih sesi <span class="xtag k">${miss.length}</span></h2></div>${miss.length?`<div class="xc">${byK.map(o=>`<div class="sj-grp"><div class="sj-gh">${kchip(o.k)}<span class="muted">${o.L.length} orang</span></div><div class="sj-chips">${o.L.map(pp).join('')}</div></div>`).join('')}</div>`:'<div class="xc">Semua peserta sudah memilih sesi. 🎉</div>'}</div>
+  ${SJ.list&&SJ.pend.length?`<div class="xsec"><div class="xsec-h"><h2>Belum terjadwal / belum interview <span class="xtag k">${SJ.pend.length}</span></h2></div><div class="xc">${SJ.pend.map((c,i)=>sjCellHtml(c,i)).join('')}</div></div>`:''}
+  <div class="xsec"><div class="xsec-h"><h2>${SJ.list?'Peserta yang belum ada di jadwal':'Belum memilih sesi'} <span class="xtag k">${miss.length}</span></h2></div>${miss.length?`<div class="xc">${byK.map(o=>`<div class="sj-grp"><div class="sj-gh">${kchip(o.k)}<span class="muted">${o.L.length} orang</span></div><div class="sj-chips">${o.L.map(pp).join('')}</div></div>`).join('')}</div>`:'<div class="xc">Semua peserta sudah memilih sesi. 🎉</div>'}</div>
   <p class="muted" style="margin-top:14px;font-size:12.5px">Sesi 1: 08.00–12.00 · Sesi 2: 12.00–15.00 · Sesi 3: 15.00–19.00 WIB. Jam khusus yang ditulis peserta ditampilkan pada kartu masing-masing.</p>`;
   $$('[data-m]',B).forEach(b=>b.onclick=()=>{SJ.mode=b.dataset.m;renderJadwal()});
   $$('[data-d]',B).forEach(b=>b.onclick=()=>{SJ.sel=b.dataset.d;renderJadwal()});
