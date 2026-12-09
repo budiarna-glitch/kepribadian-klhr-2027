@@ -3910,10 +3910,10 @@ const IV={rows:[],src:'snap',at:'',err:'',raw:null,timer:null,busy:false};
 const SYNC={bio:{st:'',at:null,err:''},epps:{st:'',at:null,err:''},kprb:{st:'',at:null,err:''}};
 
 function ivObj(r,i){const v=k=>r[k]==null?'':String(r[k]).trim();const num=k=>{const x=parseFloat(String(r[k]==null?'':r[k]).replace(',','.'));return isNaN(x)?null:x};
-  const sc=[7,8,9,10,11,12,13].map(num);const filled=sc.filter(x=>x!=null).length;let st=v(17)||'Belum';
+  const sc=[7,8,9,10,11,12,13].map(num);const filled=sc.filter(x=>x!=null).length;let st=v(19)||'Belum';
   if(/selesai/i.test(st)||filled===7)st=filled===7||/selesai/i.test(st)?'Selesai':st;else if(filled>0)st='Sebagian';else st='Belum';
-  return {row:i+2,no:v(0),kode:v(1),nama:v(2),kat:v(3),ivr:v(4),tgl:v(5),rel:v(6),sc,filled,rata:num(14),skor:num(15),lantai:v(16),status:st,
-    bukti:v(18),relH:v(19),kuat:v(20),fokus:v(21),cat:v(22),distres:v(23),rekam:v(24)}}
+  return {row:i+2,no:v(0),kode:v(1),nama:v(2),kat:v(3),ivr:v(4),tgl:v(5),rel:v(6),sc,filled,rata:num(14),support:v(15),ket:v(16),skor:num(17),lantai:v(18),status:st,
+    bukti:v(23),relH:v(24),kuat:v(25),fokus:v(26),cat:v(27),distres:v(28),rekam:v(29)}}
 function setIvRows(rows,src,at){IV.rows=rows.filter(r=>r&&String(r[2]||'').trim()).map(ivObj);IV.src=src;IV.at=at}
 
 function rebuild(){
@@ -3978,7 +3978,7 @@ function gviz(){return new Promise((res,rej)=>{const id=DB.sheet.id,cb='__antIv'
   window[cb]=d=>{clearTimeout(to);clean();if(d&&d.status==='ok')res(d);else rej(new Error((d&&d.errors&&d.errors[0]&&(d.errors[0].detailed_message||d.errors[0].message))||'akses ditolak'))};
   sc.onerror=()=>{clearTimeout(to);clean();rej(new Error('akses ditolak / belum masuk akun Google'))};
   sc.onload=()=>setTimeout(()=>{if(!done){clearTimeout(to);clean();rej(new Error('perlu masuk akun Google yang punya akses ke lembar'))}},1500);
-  sc.src=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=responseHandler:${cb}&sheet=${encodeURIComponent('Penilaian')}&range=A2:Y80&headers=0&_=${Date.now()}`;
+  sc.src=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=responseHandler:${cb}&sheet=${encodeURIComponent('Penilaian')}&range=A2:AD80&headers=0&_=${Date.now()}`;
   document.head.appendChild(sc)})}
 function gvizRows(d){return d.table.rows.map(r=>(r.c||[]).map(c=>c==null?'':(c.v==null?'':(typeof c.v==='number'?(Number.isInteger(c.v)?String(c.v):String(Math.round(c.v*100)/100)):String(c.v)))))}
 async function ivRefresh(loud){if(!DB||IV.busy)return;IV.busy=true;
@@ -4224,7 +4224,7 @@ function p360Iv(B,m){const iv=m.iv;if(!iv){B.innerHTML=`<div class="xc xempty"><
      <table class="xmx"><tbody>${ASP.filter(([c])=>IVIX[c]!=null).map(([c,n])=>{const v=iv.sc[IVIX[c]];return `<tr><td><span class="k">${c}</span>${esc(n)}</td><td class="c">${scCell(v)}</td><td style="width:45%"><span class="xbar ${v>=4?'ok':''}"><i style="width:${v?v/5*100:0}%;${v&&v<3?'background:var(--brand)':v===3?'background:var(--warn)':''}"></i></span></td></tr>`}).join('')}
       <tr><td><b>Rata-rata</b></td><td class="c"><b>${fmt1(iv.rata)}</b></td><td><b class="skor">${iv.skor==null?'—':iv.skor}</b> <span class="muted small">/ 100</span></td></tr></tbody></table>
      ${iv.lantai?`<p class="red-t" style="margin:10px 0 0"><b>Aturan lantai:</b> ${esc(iv.lantai)}</p>`:''}</div>
-    <div class="xc"><h3>Catatan interviewer</h3>${[['Bukti kunci',iv.bukti],['Hasil pendalaman Relasi Tim',iv.relH],['Kekuatan utama',iv.kuat],['Fokus pembekalan',iv.fokus],['Catatan 1.3 & 3.3',iv.cat],['Distres',iv.distres],['Direkam untuk rater kedua',iv.rekam],['Status Relasi Tim (dosier)',iv.rel]].map(([t,v])=>`<div style="margin-bottom:10px"><div class="xeb" style="font-size:11px;margin-bottom:2px">${t}</div><div class="qt">${v?esc(v):'<span class="muted">—</span>'}</div></div>`).join('')}</div></div>
+    <div class="xc"><h3>Catatan interviewer</h3>${[['Support lingkungan',iv.support],['Keterangan',iv.ket],['Bukti kunci',iv.bukti],['Hasil pendalaman Relasi Tim',iv.relH],['Kekuatan utama',iv.kuat],['Fokus pembekalan',iv.fokus],['Catatan 1.3 & 3.3',iv.cat],['Distres',iv.distres],['Direkam untuk rater kedua',iv.rekam],['Status Relasi Tim (dosier)',iv.rel]].map(([t,v])=>`<div style="margin-bottom:10px"><div class="xeb" style="font-size:11px;margin-bottom:2px">${t}</div><div class="qt">${v?esc(v):'<span class="muted">—</span>'}</div></div>`).join('')}</div></div>
    <div class="xc xsec"><h3>Bahan pertanyaan dari biodata</h3><p class="xsub">Pertanyaan kunci per aspek yang disarankan analisis biodata.</p><div class="xgrid g2">${m.x.A.map(A=>`<div><b style="font-size:14px">${esc(A.asp)}</b> ${lvCell(A.lv)}<ul style="margin:4px 0 0;padding-left:18px;font-size:13.5px">${A.tanya.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul></div>`).join('')}</div></div>`;
   $('#bIvR').onclick=()=>ivRefresh(true)}
 
@@ -4344,9 +4344,9 @@ function sjStart(j){j=String(j||'');const s=/sesi\s*(\d)/i.exec(j);if(s)return [
 function sjDateOf(t){t=String(t||'').trim();if(!t)return null;let s=t.replace(/^[^,]*,\s*/,'');if(!/\d{4}/.test(s))s+=' 2026';return ivDate(s)}
 function sjHari(t){const ab=String(t||'').split(',')[0].trim().toLowerCase().slice(0,3);return SJ_HARI[ab]||String(t||'').split(',')[0]}
 function sjRowObj(r){const v=i=>String(r[i]==null?'':r[i]).trim();const kode=v(1).toUpperCase();if(!/^P\d+$/.test(kode))return null;
-  const awT=v(4),awJ=v(5),chT=v(8),chJ=v(9),un=/belum\s*terjadwal/i.test(chT)||/belum\s*terjadwal/i.test(awT);
+  const awT=v(4),awJ=v(5),nilai=parseFloat(v(8).replace(',','.')),chT=v(9),chJ=v(10),un=/belum\s*terjadwal/i.test(chT)||/belum\s*terjadwal/i.test(awT);
   const tgl=un?'':(chT||awT),jam=chJ||(un?'':awJ);
-  return {kode,nama:v(2),kat:v(3),awT,awJ,ivr:v(6),done:/^(true|ya|y|1|sudah|done|selesai|✓|✔|v|x)$/i.test(v(7)),chT,chJ,ket:v(10),un,tgl,jam,
+  return {kode,nama:v(2),kat:v(3),awT,awJ,ivr:v(6),done:/^(true|ya|y|1|sudah|done|selesai|✓|✔|v|x)$/i.test(v(7)),nilai:isNaN(nilai)?null:nilai,chT,chJ,ket:v(11),un,tgl,jam,
     changed:!!(chT||chJ),date:un?null:sjDateOf(tgl),start:sjStart(jam),m:null}}
 function sjFromIv(){SJ.rows=(IV.rows||[]).map(r=>{const un=!r.tgl||/belum\s*terjadwal|reschedule/i.test(r.tgl);
   return {kode:String(r.kode||'').toUpperCase(),nama:r.nama,kat:r.kat,awT:r.tgl,awJ:'',ivr:r.ivr,done:false,chT:'',chJ:'',ket:'',un,tgl:un?'':r.tgl,jam:'',changed:false,date:un?null:sjDateOf(r.tgl),start:null,m:null}}).filter(o=>o.kode||o.nama)}
@@ -4370,7 +4370,7 @@ function sjGviz(){return new Promise((res,rej)=>{const cb='__antSj'+Date.now();l
   window[cb]=d=>{clearTimeout(to);clean();if(d&&d.status==='ok')res(d);else rej(new Error((d&&d.errors&&d.errors[0]&&(d.errors[0].detailed_message||d.errors[0].message))||'akses ditolak'))};
   sc.onerror=()=>{clearTimeout(to);clean();rej(new Error('akses ditolak / belum masuk akun Google'))};
   sc.onload=()=>setTimeout(()=>{if(!done){clearTimeout(to);clean();rej(new Error('perlu masuk akun Google yang punya akses ke lembar'))}},1500);
-  sc.src=`https://docs.google.com/spreadsheets/d/${SJ_LIST.id}/gviz/tq?tqx=responseHandler:${cb}&gid=${SJ_LIST.gid}&range=A1:K120&headers=0&_=${Date.now()}`;
+  sc.src=`https://docs.google.com/spreadsheets/d/${SJ_LIST.id}/gviz/tq?tqx=responseHandler:${cb}&gid=${SJ_LIST.gid}&range=A1:L120&headers=0&_=${Date.now()}`;
   document.head.appendChild(sc)})}
 async function sjRefresh(loud){if(!DB||SJ.busy)return;SJ.busy=true;
   try{const d=await sjGviz();const cell=c=>c==null?'':(c.v===true?'TRUE':c.v===false?'FALSE':(c.f!=null&&c.f!==''?String(c.f):(c.v==null?'':String(c.v))));
