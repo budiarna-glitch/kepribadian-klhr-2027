@@ -2755,7 +2755,7 @@ function derive(o){const a=o.a,A=analisa(a);
   return {o,a,id:o.id,g:gate(a),m:motiv(a),s:support(a),sa:selfAcc(a),c:crisis(a),kl:kelayakan(a),p:proses(o),A,
     nK:A.filter(x=>x.lv==='K').length,nD:A.filter(x=>x.lv==='D').length,umur:age(a.tgl_lahir),
     nama:o.namaT||a.nama||'Tanpa nama',dealer:o.dealerN||a.dealer||'—',kota:o.kota||'—',kat:a.kategori||'—'}}
-let P=[];function rebuild(){P=DATA.map(derive);P.forEach(x=>x.fq=fokus(x))}
+let P=[];const BIO_EXCL=/^(khansa|budii?|tes|test|uji|coba|asesor)$/i;function bioClean(L){const keep=new Map();L.forEach(o=>{const nm=String(o&&o.a&&o.a.nama||'').trim();if(!nm||BIO_EXCL.test(nm))return;const k=nm.toLowerCase().normalize('NFKD').replace(/[^a-z]/g,'');const prev=keep.get(k);if(!prev||(o.ts||0)>(prev.ts||0))keep.set(k,o)});const ok=new Set(keep.values());return L.filter(o=>ok.has(o))}function rebuild(){DATA=bioClean(DATA);P=DATA.map(derive);P.forEach(x=>x.fq=fokus(x))}
 
 /* ── util ── */
 const pct=(n,d)=>d?Math.round(n/d*100):0;
