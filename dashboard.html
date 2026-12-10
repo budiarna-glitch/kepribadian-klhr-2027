@@ -44,6 +44,7 @@ img{max-width:100%}
 .xsug button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:7px 8px;border-radius:9px;text-align:left;cursor:pointer}
 .xsug button:hover,.xsug button.on{background:var(--cream)}
 .xsug small{display:block;color:var(--muted);font-size:12px}
+.xsug b{font-size:14px}
 .xlock{border:1px solid var(--line-2);background:#fff;border-radius:999px;height:38px;padding:0 14px;cursor:pointer;color:var(--muted);font-size:13px}
 .xlock:hover{color:var(--brand);border-color:var(--brand)}
 
@@ -4015,11 +4016,11 @@ function bindTools(){const b=$('#bTools'),p=$('#xtp');if(!b||!p)return;
   b.onclick=e=>{e.stopPropagation();p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))};
   p.onclick=e=>e.stopPropagation();document.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   $$('[data-cp]',p).forEach(x=>x.onclick=()=>{const u=toolUrl(TOOLS[+x.dataset.cp]);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Tautan disalin'),()=>{prompt('Salin tautan:',u)})})}
-const NAV=[['ringkasan','Beranda'],['peserta','Peserta'],['biodata','Biodata'],['tes','Hasil Tes'],['interview','Interview'],['panduan','Panduan']];
+const NAV=[['ringkasan','Beranda'],['peserta','Peserta'],['tes','Hasil Tes'],['interview','Interview']];
 const NAVH={tes:'#/epps',interview:'#/jadwal'};
-function subNav(){const g=navKey();const S={tes:[['epps','EPPS',nEpps()],['16pf','16PF',nPF()],['disc','DISC',nDC()],['grafis','Grafis']],
+function subNav(){const g=navKey();if(VIEW.k==='p360')return '';const S={peserta:[['peserta','Papan calon',M.length],['biodata','Biodata',M.length]],tes:[['epps','EPPS',nEpps()],['16pf','16PF',nPF()],['disc','DISC',nDC()],['grafis','Grafis']],
   interview:[['jadwal','Jadwal & status',SJ.rows.length?remCount()||null:null],['interview','Penilaian (nilai)',nIvDone()]]}[g];if(!S)return '';
-  const cur={epps:'epps',pf:'16pf',dc:'disc',grafis:'grafis',jadwal:'jadwal',interview:'interview'}[VIEW.k];
+  const cur={peserta:'peserta',bio:'biodata',epps:'epps',pf:'16pf',dc:'disc',grafis:'grafis',jadwal:'jadwal',interview:'interview'}[VIEW.k];
   return `<nav class="xsubnav noprint" aria-label="Sub-menu">${S.map(([k,t,n])=>`<a href="#/${k}" class="${cur===k?'on':''}">${t}${n!=null?` <span class="ct${k==='jadwal'?' hot':''}">${n}</span>`:''}</a>`).join('')}</nav>`}
 function frame(){$('#app').innerHTML=`<header class="xh noprint"><div class="xw">
    <div class="xh-top"><a class="xh-brand" href="#/ringkasan">${LOGOS}<div class="xh-t"><b>Dasbor ANT KLHR 2027</b><small>Asesmen Non Teknis · KLHR 2026 → KLHN 2027 · Rahasia Tim Asesor</small></div></a>
@@ -4034,13 +4035,13 @@ function frame(){$('#app').innerHTML=`<header class="xh noprint"><div class="xw"
   $('#bLock').onclick=()=>{try{sessionStorage.removeItem('ant27_pw')}catch(e){}location.hash='';location.reload()};
   bindSearch();bindTools();renderNav()}
 function renderNav(){const n=$('#xnav');if(!n)return;const live=IV.src==='live'||IV.src==='feed';
-  const ct={peserta:M.length,biodata:M.length,tes:null,interview:nIvDone()+'/'+(IV.rows.length||TOTAL)};
+  const ct={peserta:M.length,tes:null,interview:nIvDone()+'/'+(IV.rows.length||TOTAL)};
   remBadge();n.innerHTML=NAV.map(([k,t])=>`<a href="${NAVH[k]||'#/'+k}" class="${navKey()===k?'on':''}">${t}${ct[k]!=null?` <span class="ct">${ct[k]}</span>`:''}${k==='interview'?` <span class="xdot ${live?'is-live':''}" title="${live?'Live dari Google Sheet':'Snapshot'}"></span>`:''}</a>`).join('')}
-function navKey(){return {home:'ringkasan',peserta:'peserta',p360:'peserta',bio:'biodata',epps:'tes',pf:'tes',dc:'tes',grafis:'tes',jadwal:'interview',interview:'interview',panduan:'panduan'}[VIEW.k]||''}
+function navKey(){return {home:'ringkasan',peserta:'peserta',p360:'peserta',bio:'peserta',epps:'tes',pf:'tes',dc:'tes',grafis:'tes',jadwal:'interview',interview:'interview',panduan:''}[VIEW.k]||''}
 function bindSearch(){const q=$('#gq'),sg=$('#gsug');let sel=0,res=[];
   const draw=()=>{const t=q.value.trim().toLowerCase();if(!t){sg.hidden=true;return}
     const w=t.split(/\s+/);res=M.filter(m=>w.every(x=>(m.nama+' '+(m.x.a.panggilan||'')+' '+m.x.dealer+' '+m.x.kota+' '+m.kat).toLowerCase().includes(x))).slice(0,8);
-    sel=0;sg.innerHTML=res.length?res.map((m,i)=>`<button type="button" data-id="${esc(m.id)}" class="${i===0?'on':''}">${photo(m)}<span><b>${esc(m.nama)}</b><small>${esc(KS[m.kat]||m.kat)} · ${esc(m.x.dealer)}</small></span></button>`).join(''):'<div class="xempty" style="padding:14px">Tidak ditemukan</div>';sg.hidden=false;
+    sel=0;sg.innerHTML=res.length?res.map((m,i)=>`<button type="button" data-id="${esc(m.id)}" class="${i===0?'on':''}"><span><b>${esc(m.nama)}</b><small>${esc(KS[m.kat]||m.kat)} · ${esc(m.x.dealer)}</small></span></button>`).join(''):'<div class="xempty" style="padding:14px">Tidak ditemukan</div>';sg.hidden=false;
     $$('button',sg).forEach(b=>b.onmousedown=e=>{e.preventDefault();open(b.dataset.id)})};
   const open=id=>{q.value='';sg.hidden=true;q.blur();location.hash='#/peserta/'+id};
   q.oninput=draw;q.onfocus=draw;q.onblur=()=>setTimeout(()=>sg.hidden=true,120);
