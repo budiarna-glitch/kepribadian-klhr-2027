@@ -4372,9 +4372,15 @@ function sjGviz(){return new Promise((res,rej)=>{const cb='__antSj'+Date.now();l
   sc.onload=()=>setTimeout(()=>{if(!done){clearTimeout(to);clean();rej(new Error('perlu masuk akun Google yang punya akses ke lembar'))}},1500);
   sc.src=`https://docs.google.com/spreadsheets/d/${SJ_LIST.id}/gviz/tq?tqx=responseHandler:${cb}&gid=${SJ_LIST.gid}&range=A1:L120&headers=0&_=${Date.now()}`;
   document.head.appendChild(sc)})}
+async function sjFeed(){const F=DB&&DB.ivfeed;if(!F||!F.url)return null;
+  try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),20000);
+    const r=await fetch(F.url+'?k='+encodeURIComponent(F.k)+'&tab=jadwal&_='+Date.now(),{signal:ctl.signal});clearTimeout(to);
+    const j=await r.json();return (j&&j.ok&&Array.isArray(j.jadwal))?j.jadwal:null}catch(e){return null}}
 async function sjRefresh(loud){if(!DB||SJ.busy)return;SJ.busy=true;
-  try{const d=await sjGviz();const cell=c=>c==null?'':(c.v===true?'TRUE':c.v===false?'FALSE':(c.f!=null&&c.f!==''?String(c.f):(c.v==null?'':String(c.v))));
-    const rows=d.table.rows.map(r=>(r.c||[]).map(cell)).map(sjRowObj).filter(Boolean);if(!rows.length)throw new Error('tabel jadwal kosong / format tidak dikenali');
+  try{let rows;const raw=await sjFeed();
+    if(raw){rows=raw.map(sjRowObj).filter(Boolean)}
+    else{const d=await sjGviz();const cell=c=>c==null?'':(c.v===true?'TRUE':c.v===false?'FALSE':(c.f!=null&&c.f!==''?String(c.f):(c.v==null?'':String(c.v))));
+    rows=d.table.rows.map(r=>(r.c||[]).map(cell)).map(sjRowObj).filter(Boolean)}if(!rows.length)throw new Error('tabel jadwal kosong / format tidak dikenali');
     SJ.rows=rows;SJ.src='live';SJ.at=hhmm(new Date());SJ.err='';sjLink();if(loud)toast('Jadwal interview diperbarui dari Google Sheet')}
   catch(e){SJ.err=String(e&&e.message||e);if(SJ.src!=='live'){SJ.rows=[];sjSet()}if(loud)toast('Belum bisa membaca jadwal langsung: '+SJ.err)}
   finally{SJ.busy=false}
@@ -4408,7 +4414,7 @@ function renderJadwal(){const B=$('#sjBody');if(!B)return;const live=SJ.src==='l
   if(!SJ.sel||!days.some(d=>d.key===SJ.sel))SJ.sel=(days.find(d=>d.date&&d.date>=t0)||days[0]||{}).key;
   const dayRows=L.filter(o=>SJ.sel==='__un'?!o.date:o.tgl===SJ.sel).sort((a,b)=>(a.start==null?9999:a.start)-(b.start==null?9999:b.start));
   const kpi=(f,lab,v,tot,foot,cls)=>`<button type="button" class="xc xkpi sj-k ${SJ.f===f?'on':''} ${cls||''}" data-f="${f}"><span class="kl">${lab}</span><span class="xkv">${v}${tot!=null?`<small>/ ${tot}</small>`:''}</span><span class="kf">${foot}</span></button>`;
-  B.innerHTML=`${live?'':`<div class="xc sj-warn"><b>Belum tersambung live ke tab Jadwal.</b> <span class="muted">Menampilkan cadangan dari lembar Penilaian (tanpa jam & Done). ${esc(SJ.err?'Alasan: '+SJ.err+'.':'')} Pastikan browser masuk akun Google yang punya akses ke file.</span></div>`}
+  B.innerHTML=`${live?'':`<div class="xc sj-warn"><b>Belum tersambung live ke tab Jadwal.</b> <span class="muted">Menampilkan cadangan dari lembar Penilaian (tanpa jam & Done). ${esc(SJ.err?'Alasan: '+SJ.err+'.':'')} Perbarui kode feed Apps Script di file Penilaian agar ikut mengirim tab Jadwal Interview.</span></div>`}
    <div class="xgrid g5 sj-kpis">
     ${kpi('nilai','Sudah interview',did,N,`${G.nilai.length} sudah dinilai`,'')}
     ${kpi('belumnilai','Nilai belum masuk',G.belumnilai.length,null,'sudah interview, nilai belum/sebagian',G.belumnilai.length?'warn':'')}
