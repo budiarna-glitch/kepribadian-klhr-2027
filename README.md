@@ -6,6 +6,7 @@ Tautan peserta: https://is.gd/kepribadianklhr2027
 - Hasil dikunci (kunci tim yang sama dengan Biodata & EPPS KLHR) dan dikirim otomatis ke Apps Script lalu Google Sheet.
 - Ruang Asesor: buka #asesor atau ketuk logo Prof. Suryanto.
 
-- Dasbor ANT KLHR 2027 (Tim Asesor): dashboard.html — Biodata, EPPS, 16PF, DISC, dan Penilaian Interview (live dari Google Sheet lewat skrip Feed Interview) dalam satu tautan. Data peserta tertanam terkunci; dibuka dengan kata sandi tim.
-- Menu ringkas: Beranda · Peserta · Biodata · Hasil Tes (EPPS/16PF/DISC/Grafis) · Interview (Jadwal & status / Penilaian) · Panduan.
-- Jadwal: dibaca live dari tab "Jadwal Interview" di file Penilaian (jadwal awal, Done, jadwal perubahan). Status gabungan dengan nilai Penilaian; pengingat muncul di Beranda, pop-up harian, dan tombol 🔔.
+- **Report ANT KLHR 2027 (Manajemen)**: `dashboard.html` (halaman muka tautan). Hasil 51 peserta dalam 4 aspek (Motivasi, Need of Achievement, Toughness, Support Lingkungan): definisi, nilai 1–5, penjelasan, dan saran. Isi terkunci (PBKDF2-SHA256 250k → AES-GCM 256) dengan kata sandi Report; tidak memuat data mentah psikotes.
+- **Area Asesor (internal)**: `asesor.html` (tombol "Area Asesor" di halaman Report). Dasbor lengkap: Biodata, EPPS, 16PF, DISC, Penilaian Interview live, plus menu **4 Aspek** berisi rumus, bobot, aturan, rincian per peserta, dan validitas/reliabilitas yang dihitung langsung. Dibuka dengan kata sandi tim. Tautan lama `dashboard.html#/…` otomatis diarahkan ke `asesor.html`.
+- Memperbarui Report: Area Asesor → 4 Aspek → "Terbitkan ulang Report" → unggah `dashboard.html` hasil unduhan ke repo ini.
+- Menu Area Asesor: Beranda · Peserta · Hasil Tes (EPPS/16PF/DISC/Grafis) · Interview (Jadwal & status / Penilaian) · 4 Aspek · Panduan.
